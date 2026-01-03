@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FinTrack Pro (Ready)</title>
+    <!-- Fonts: Kanit -->
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Icons: FontAwesome 6 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        /* --- VARIABLES & RESET --- */
+        :root {
+            --primary: #6366f1; --primary-dark: #4f46e5; --primary-light: #e0e7ff;
+            --success: #10b981; --danger: #ef4444; --warning: #f59e0b;
+            --bg-body: #f1f5f9; --bg-card: #ffffff; --text-main: #0f172a; --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+        * { box-sizing: border-box; outline: none; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Kanit', sans-serif; background: var(--bg-body); color: var(--text-main); margin: 0; padding: 0; min-height: 100vh; display: flex; flex-direction: column; }
+
+        /* --- AUTH SCREEN --- */
+        #authContainer {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #4f46e5 0%, #818cf8 100%);
+            z-index: 9999; display: flex; align-items: center; justify-content: center;
+            transition: transform 0.4s ease-in-out;
+        }
+        #authContainer.hidden { transform: translateY(-100%); }
+        
+        .auth-box {
+            background: white; padding: 30px; border-radius: 24px; width: 90%; max-width: 400px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        .auth-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 20px; color: var(--primary-dark); }
+        
+        .form-input { 
+            width: 100%; background: #f8fafc; border: 1px solid var(--border); padding: 12px; 
+            border-radius: 12px; margin-bottom: 12px; font-size: 1rem; font-family: 'Kanit'; transition: 0.2s; 
+        }
+        .form-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+        
+        /* Code Input Special Style */
+        #authCode { border-color: var(--warning); color: var(--text-main); font-weight: 600; }
+        #authCode:focus { border-color: var(--warning); box-shadow: 0 0 0 3px #fef3c7; }
+
+        .btn-auth { width: 100%; background: var(--primary-dark); color: white; padding: 14px; border-radius: 12px; font-weight: 600; cursor: pointer; border: none; margin-top: 10px; font-family: 'Kanit'; transition: 0.2s; }
+        .btn-auth:hover { background: var(--primary); transform: translateY(-1px); }
+        
+        .switch-auth { margin-top: 15px; font-size: 0.9rem; color: var(--text-muted); }
+        .switch-auth span { color: var(--primary-dark); cursor: pointer; font-weight: 600; text-decoration: underline; }
+
+        /* --- APP UI --- */
+        #appContainer { opacity: 0; transition: opacity 0.5s 0.5s; pointer-events: none; padding-bottom: 40px; }
+        #appContainer.visible { opacity: 1; pointer-events: auto; }
+
+        header { padding: 15px 20px; background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+        .brand { font-size: 1.5rem; font-weight: 700; color: var(--primary-dark); cursor: pointer; display: flex; align-items: center; gap: 8px; }
+        .user-pill { background: var(--primary-light); color: var(--primary-dark); padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; display: flex; align-items: center; gap: 5px; cursor: pointer; }
+        .btn-icon { background: white; border: 1px solid var(--border); width: 36px; height: 36px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text-muted); transition: 0.2s; }
+        .btn-icon:hover { border-color: var(--danger); color: var(--danger); }
+
+        .dashboard { padding: 20px; display: grid; grid-template-columns: 1fr; gap: 15px; }
+        .stat-card { background: var(--bg-card); padding: 20px; border-radius: 20px; border: 1px solid var(--border); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        .stat-value { font-size: 1.8rem; font-weight: 700; margin-top: 5px; }
+        .stat-label { font-size: 0.85rem; color: var(--text-muted); font-weight: 500; display: flex; align-items: center; gap: 5px; }
+
+        .main-card { background: var(--bg-card); margin: 0 20px 25px; padding: 20px; border-radius: 24px; border: 1px solid var(--border); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        .input-wrapper { position: relative; display: flex; align-items: center; margin-bottom: 15px; }
+        .input-icon { position: absolute; left: 15px; color: #94a3b8; }
+        .main-input { width: 100%; background: #f8fafc; border: 2px solid transparent; border-radius: 16px; padding: 20px 20px 20px 50px; font-size: 2rem; font-weight: 700; text-align: right; transition: 0.2s; }
+        .main-input:focus { background: white; border-color: var(--primary-light); box-shadow: 0 0 0 4px var(--primary-light); }
+        
+        .sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+        .sub-input { width: 100%; background: #f8fafc; border: 1px solid transparent; padding: 14px 14px 14px 40px; border-radius: 14px; font-size: 1.1rem; text-align: right; }
+        
+        .btn-save { width: 100%; background: var(--primary-dark); color: white; padding: 16px; border-radius: 16px; font-weight: 600; border: none; cursor: pointer; transition: 0.2s; font-family: 'Kanit'; }
+        .btn-save:hover { transform: translateY(-2px); box-shadow: 0 4px 6px rgba(79, 70, 229, 0.25); }
+
+        .list-section { padding: 0 20px; }
+        .transaction-item { background: var(--bg-card); padding: 16px; border-radius: 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border); }
+        .t-amount { font-weight: 700; display: block; margin-bottom: 4px; color: var(--success); }
+        .t-amount.minus { color: var(--danger); }
+        .t-actions { display: flex; gap: 8px; }
+        .btn-sm { width: 30px; height: 30px; border-radius: 6px; border: none; background: #f1f5f9; cursor: pointer; color: var(--text-muted); display: flex; align-items: center; justify-content: center; }
+        .btn-sm:hover { background: white; color: var(--primary); }
+
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); z-index: 2000; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
+        .modal-overlay.show { display: flex; }
+        .modal-box { background: white; padding: 25px; border-radius: 20px; width: 90%; max-width: 400px; text-align: center; }
+
+        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 10px 20px; border-radius: 50px; z-index: 3000; font-size: 0.9rem; opacity: 0; transition: 0.3s; pointer-events: none; }
+        .toast.show { opacity: 1; }
+
+    </style>
+</head>
+<body>
+
+    <!-- Toast -->
+    <div id="toast" class="toast"><i class="fas fa-info-circle"></i> <span id="toastMsg">Info</span></div>
+
+    <!-- LOGIN / REGISTER SCREEN -->
+    <div id="authContainer">
+        <div class="auth-box">
+            <div style="font-size: 3rem; color: var(--primary); margin-bottom: 10px;"><i class="fas fa-chart-pie"></i></div>
+            <div id="authTitle" class="auth-title">เข้าสู่ระบบ</div>
+            
+            <!-- Invite Code Input (Only visible in Register Mode) -->
+            <div id="inviteCodeContainer" style="display: none;">
+                <input type="text" id="authCode" class="form-input" placeholder="รหัสเชิญ (*****)">
+                <div style="text-align: left; font-size: 0.75rem; color: var(--warning); margin-top: -8px; margin-bottom: 10px; padding-left: 5px;">
+                    <i class="fas fa-lock"></i> กรอกโค้ดจากผู้ดูแลระบบ
+                </div>
+            </div>
+
+            <input type="text" id="authUser" class="form-input" placeholder="ชื่อผู้ใช้ (User/Email)">
+            <input type="password" id="authPass" class="form-input" placeholder="รหัสผ่าน">
+            
+            <button id="authBtn" class="btn-auth" onclick="handleAuth()">เข้าสู่ระบบ</button>
+            
+            <div class="switch-auth">
+                <span id="authSwitch" onclick="toggleAuthMode()">สมัครสมาชิกใหม่</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="appContainer">
+        <header>
+            <div class="brand" onclick="window.scrollTo({top:0, behavior:'smooth'})">
+                <i class="fas fa-chart-pie"></i> FinTrack
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <div class="user-pill" onclick="toggleSettings()">
+                    <i class="fas fa-user-circle"></i> <span id="displayUsername">User</span>
+                </div>
+                <button class="btn-icon danger" onclick="logout()"><i class="fas fa-sign-out-alt"></i></button>
+            </div>
+        </header>
+
+        <div class="dashboard">
+            <div class="stat-card">
+                <div class="stat-label"><i class="fas fa-wallet" style="color:var(--primary-dark)"></i> กำไรสะสม</div>
+                <div class="stat-value" id="totalNetDisplay">0.00</div>
+            </div>
+            <div class="stat-card" style="border-color: #fee2e2;">
+                <div class="stat-label"><i class="fas fa-receipt" style="color:var(--danger)"></i> ค่าธรรมเนียม</div>
+                <div class="stat-value" style="color:var(--danger);" id="totalFeesDisplay">0.00</div>
+            </div>
+        </div>
+
+        <div class="main-card">
+            <div class="input-wrapper">
+                <i class="fas fa-hand-holding-dollar input-icon"></i>
+                <input type="number" id="incomeInput" class="main-input" placeholder="รายได้รวม" oninput="calcPreview()">
+            </div>
+            <div class="sub-grid">
+                <div class="input-wrapper">
+                    <i class="fas fa-bullhorn input-icon" style="font-size:0.9rem;"></i>
+                    <input type="number" id="adInput" class="sub-input" placeholder="ค่าแอด" oninput="calcPreview()">
+                </div>
+                <div class="input-wrapper">
+                    <i class="fas fa-money-bill-transfer input-icon" style="font-size:0.9rem;"></i>
+                    <input type="number" id="wdInput" class="sub-input" placeholder="ถอนสด" oninput="calcPreview()">
+                </div>
+            </div>
+            <div style="background: var(--primary-light); padding: 12px; border-radius: 10px; text-align: right; margin-bottom: 15px; font-size: 0.9rem; color: var(--primary-dark); font-weight: 600;">
+                รับสุทธิ: <span id="netPreview">0.00</span>
+            </div>
+            <button class="btn-save" onclick="saveTransaction()"><i class="fas fa-save"></i> บันทึก</button>
+        </div>
+
+        <div class="list-section">
+            <div id="transactionList"></div>
+        </div>
+    </div>
+
+    <!-- MODAL SETTINGS (Local) -->
+    <div id="settingsModal" class="modal-overlay">
+        <div class="modal-box">
+            <h3>ตั้งค่าส่วนตัว</h3>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">ค่าธรรมเนียม (%)</p>
+            <input type="number" id="feeSetting" class="form-input" value="25" style="text-align: center;">
+            <button class="btn-auth" onclick="saveLocalSettings()">บันทึก</button>
+            <button class="btn-auth" style="background: #e2e8f0; color: var(--text-muted);" onclick="document.getElementById('settingsModal').classList.remove('show')">ปิด</button>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURATION ---
+        // --- ADMIN KEYS & BIN IDs (HARD CODED FOR READY-TO-USE) ---
+        const ADMIN_CONFIG = {
+            apiKey: "$2a$10$rv17r9BiRlekMfO1niHi1um8DU8z5kziYIt8PHhbaNL2b4PF36iUu",
+            userBin: "69591fc3ae596e708fc24aa8",
+            dataBin: "69592020ae596e708fc24b59"
+        };
+
+        // Invite Codes (Change this array to add/remove users)
+        const VALID_INVITE_CODES = ["77777"];
+
+        let currentUser = null;
+        let myData = [];
+        let feeRate = 25;
+
+        // --- AUTH FUNCTIONS ---
+        let isRegisterMode = false;
+
+        function toggleAuthMode() {
+            isRegisterMode = !isRegisterMode;
+            
+            const title = document.getElementById('authTitle');
+            const btn = document.getElementById('authBtn');
+            const switchText = document.getElementById('authSwitch');
+            const codeContainer = document.getElementById('inviteCodeContainer');
+
+            if (isRegisterMode) {
+                title.innerText = "สมัครสมาชิก";
+                btn.innerText = "สมัครสมาชิก";
+                switchText.innerText = "เข้าสู่ระบบ";
+                codeContainer.style.display = "block"; // Show Code Input
+            } else {
+                title.innerText = "เข้าสู่ระบบ";
+                btn.innerText = "เข้าสู่ระบบ";
+                switchText.innerText = "สมัครสมาชิกใหม่";
+                codeContainer.style.display = "none"; // Hide Code Input
+            }
+        }
+
+        async function handleAuth() {
+            const username = document.getElementById('authUser').value.trim();
+            const password = document.getElementById('authPass').value.trim();
+
+            if(!username || !password) { alert('กรุณากรอกข้อมูล'); return; }
+
+            const headers = { 'Content-Type': 'application/json', 'X-Master-Key': ADMIN_CONFIG.apiKey };
+
+            if (isRegisterMode) {
+                // --- REGISTER LOGIC ---
+                
+                // 1. Check Invite Code
+                const inviteCode = document.getElementById('authCode').value.trim();
+                if (!VALID_INVITE_CODES.includes(inviteCode)) {
+                    alert("โค้ดเชิญไม่ถูกต้อง หรือไม่มีสิทธิ์เข้าใช้งาน");
+                    return;
+                }
+
+                try {
+                    // 2. Check User Exist
+                    const res = await fetch(`https://api.jsonbin.io/v3/b/${ADMIN_CONFIG.userBin}/latest`, { headers });
+                    const json = await res.json();
+                    const users = json.record.users || {}; 
+                    
+                    if(users[username]) { alert("ชื่อผู้ใช้นี้ถูกใช้ไปแล้ว"); return; }
+
+                    // 3. Save User
+                    const passHash = btoa(password); 
+                    users[username] = passHash;
+
+                    await fetch(`https://api.jsonbin.io/v3/b/${ADMIN_CONFIG.userBin}`, {
+                        method: 'PUT', headers,
+                        body: JSON.stringify({ users })
+                    });
+
+                    // 4. Init User Data
+                    await initUserData(username, ADMIN_CONFIG.dataBin, headers);
+
+                    alert("สมัครสมาชิกสำเร็จ! กรุณา Login เข้าใช้งาน");
+                    toggleAuthMode();
+
+                } catch(e) { console.error(e); alert("เชื่อมต่อ Cloud ไม่ได้"); }
+
+            } else {
+                // --- LOGIN LOGIC ---
+                try {
+                    const res = await fetch(`https://api.jsonbin.io/v3/b/${ADMIN_CONFIG.userBin}/latest`, { headers });
+                    const json = await res.json();
+                    const users = json.record.users || {};
+
+                    if(users[username] && users[username] === btoa(password)) {
+                        // Login Success
+                        currentUser = username;
+                        localStorage.setItem('ft_last_user', username);
+                        
+                        // Load my data
+                        await loadMyData(ADMIN_CONFIG.dataBin, headers);
+                        
+                        // Transition UI
+                        document.getElementById('authContainer').classList.add('hidden');
+                        document.getElementById('appContainer').classList.add('visible');
+                        document.getElementById('displayUsername').innerText = username;
+                    } else {
+                        alert("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง");
+                    }
+                } catch(e) { console.error(e); alert("เชื่อมต่อ Cloud ไม่ได้"); }
+            }
+        }
+
+        async function initUserData(username, dataBinId, headers) {
+            try {
+                const res = await fetch(`https://api.jsonbin.io/v3/b/${dataBinId}/latest`, { headers });
+                const json = await res.json();
+                const allData = json.record || {};
+                
+                if(!allData[username]) {
+                    allData[username] = [];
+                    await fetch(`https://api.jsonbin.io/v3/b/${dataBinId}`, {
+                        method: 'PUT', headers,
+                        body: JSON.stringify(allData)
+                    });
+                }
+            } catch(e) {
+                await fetch(`https://api.jsonbin.io/v3/b/${dataBinId}`, {
+                    method: 'PUT', headers,
+                    body: JSON.stringify({ [username]: [] })
+                });
+            }
+        }
+
+        async function loadMyData(dataBinId, headers) {
+            try {
+                const res = await fetch(`https://api.jsonbin.io/v3/b/${dataBinId}/latest`, { headers });
+                const json = await res.json();
+                const allData = json.record || {};
+                myData = allData[currentUser] || [];
+                
+                render();
+            } catch(e) { console.error(e); alert("โหลดข้อมูลล้มเหลว"); }
+        }
+
+        async function saveToCloud() {
+            if(!currentUser) return;
+            const headers = { 'Content-Type': 'application/json', 'X-Master-Key': ADMIN_CONFIG.apiKey };
+            
+            try {
+                const res = await fetch(`https://api.jsonbin.io/v3/b/${ADMIN_CONFIG.dataBin}/latest`, { headers });
+                const json = await res.json();
+                const allData = json.record || {};
+                
+                allData[currentUser] = myData; 
+                
+                await fetch(`https://api.jsonbin.io/v3/b/${ADMIN_CONFIG.dataBin}`, {
+                    method: 'PUT', headers,
+                    body: JSON.stringify(allData)
+                });
+            } catch(e) { console.error("Cloud Save Error"); }
+        }
+
+        function logout() {
+            currentUser = null;
+            myData = [];
+            document.getElementById('authContainer').classList.remove('hidden');
+            document.getElementById('appContainer').classList.remove('visible');
+            document.getElementById('authUser').value = '';
+            document.getElementById('authPass').value = '';
+        }
+
+        // --- APP LOGIC ---
+        function formatMoney(num) {
+            return num.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerHTML = `<i class="fas fa-info-circle"></i> ${msg}`;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        function toggleSettings() { openModal('settingsModal'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+        function openModal(id) { document.getElementById(id).classList.add('show'); }
+
+        function calcPreview() {
+            const inc = parseFloat(document.getElementById('incomeInput').value) || 0;
+            const ad = parseFloat(document.getElementById('adInput').value) || 0;
+            const wd = parseFloat(document.getElementById('wdInput').value) || 0;
+            const fee = inc * (feeRate / 100);
+            document.getElementById('netPreview').innerText = formatMoney(inc - fee - ad - wd);
+        }
+
+        function saveTransaction() {
+            const inc = parseFloat(document.getElementById('incomeInput').value) || 0;
+            const ad = parseFloat(document.getElementById('adInput').value) || 0;
+            const wd = parseFloat(document.getElementById('wdInput').value) || 0;
+            if(inc === 0 && ad === 0 && wd === 0) return;
+
+            const fee = inc * (feeRate / 100);
+            const net = inc - fee - ad - wd;
+            const record = { id: Date.now(), date: new Date().toISOString().split('T')[0], income: inc, ad, wd, fee, net };
+            
+            myData.unshift(record);
+            saveToCloud(); 
+            
+            document.getElementById('incomeInput').value = '';
+            document.getElementById('adInput').value = '';
+            document.getElementById('wdInput').value = '';
+            calcPreview();
+            render();
+            showToast("บันทึกสำเร็จ");
+        }
+
+        function render() {
+            const list = document.getElementById('transactionList');
+            list.innerHTML = '';
+            let totalNet = 0;
+            let totalFee = 0;
+
+            myData.forEach(item => {
+                totalNet += item.net;
+                totalFee += item.fee;
+                
+                const dateStr = new Date(item.date).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+                const el = document.createElement('div');
+                el.className = 'transaction-item';
+                el.innerHTML = `
+                    <div>
+                        <div style="font-weight:600; color:var(--text-main)">${dateStr}</div>
+                        <div style="font-size:0.8rem; color:var(--text-muted)">รับ: ${formatMoney(item.income)}</div>
+                    </div>
+                    <div style="text-align:right">
+                        <span class="t-amount ${item.net<0?'minus':''}">${formatMoney(item.net)}</span>
+                        <div class="t-actions" style="justify-content: flex-end; margin-top: 5px;">
+                            <button class="btn-sm" style="color:var(--danger)" onclick="deleteItem(${item.id})"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                `;
+                list.appendChild(el);
+            });
+
+            document.getElementById('totalNetDisplay').innerText = formatMoney(totalNet);
+            document.getElementById('totalFeesDisplay').innerText = formatMoney(totalFee);
+        }
+
+        function deleteItem(id) {
+            if(confirm('ลบรายการนี้?')) {
+                myData = myData.filter(d => d.id !== id);
+                saveToCloud();
+                render();
+            }
+        }
+
+        function saveLocalSettings() {
+            feeRate = parseFloat(document.getElementById('feeSetting').value) || 25;
+            closeModal('settingsModal');
+            showToast("บันทึกค่าธรรมเนียมแล้ว");
+        }
+
+    </script>
+</body>
+</html>
